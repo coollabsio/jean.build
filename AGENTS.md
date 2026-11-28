@@ -17,3 +17,7 @@ Landing page for [Jean](https://jean.build), built with Astro, Svelte and Tailwi
 
 - Homepage gallery data: `src/data/screenshots.js` (first entry is the hero image). Viewer: `src/components/ScreenshotGallery.astro`.
 - Images are real Jean app screenshots in dark mode, 1440x900 viewport at 2x, saved as WebP in `public/images/screenshots/` (`ffmpeg -i shot.png -c:v libwebp -quality 82 shot.webp`). Do not show tokens, secrets or private IPs.
+- Mobile shots (`mobile` export, "Mobile" section on the homepage): iPhone 15 Pro browser viewport (393x659) at 3x, same WebP settings.
+- Use demo data only (fake `acme-api` project). The viewer opens mobile shots after the desktop ones (`desktopCount`).
+- Mobile shots (`mobile` export, "Mobile" section on the homepage): iPhone 15 Pro browser viewport (393x659) at 3x, same WebP settings.
+- Use demo data only (fake `acme-api` project). The viewer opens mobile shots after the desktop ones (`desktopCount`).
