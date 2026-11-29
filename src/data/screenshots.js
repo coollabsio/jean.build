@@ -4,8 +4,8 @@ const desktop = [
   {
     src: "/images/screenshots/worktrees.webp",
     title: "Every task in its own worktree",
-    text: "One project, many isolated worktrees: issues, pull requests and manual tasks, with diff size, PR status and your own labels.",
-    alt: "Jean project view listing worktrees with linked pull requests, diff stats and labels",
+    text: "One project, many isolated worktrees, grouped by status: issues, pull requests and manual tasks, with diff size, PR status and your own labels. The Inbox shows what needs you.",
+    alt: "Jean project view with the Inbox and Projects sidebar and worktree rows with linked issues, pull requests, diff stats and labels",
   },
   {
     src: "/images/screenshots/recent-sessions.webp",
@@ -42,6 +42,18 @@ const desktop = [
     title: "Start from an issue",
     text: "Pick GitHub issues, pull requests, security alerts, branches, Linear or Sentry issues and let an agent investigate.",
     alt: "Jean new session dialog with a list of open GitHub issues",
+  },
+  {
+    src: "/images/screenshots/github-panel.webp",
+    title: "Issues and PRs in a side panel",
+    text: "Click an issue or pull request chip to read its description, labels and comments without leaving Jean.",
+    alt: "Jean side panel showing a GitHub issue with its description, a code block and two comments",
+  },
+  {
+    src: "/images/screenshots/new-worktree.webp",
+    title: "New worktree in one step",
+    text: "Start a new worktree from any base branch, or work directly in the project folder with the Base Session.",
+    alt: "Jean new session dialog with Switch to Base Session and New Worktree actions and a base branch picker",
   },
   {
     src: "/images/screenshots/themes.webp",
