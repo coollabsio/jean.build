@@ -379,18 +379,17 @@ const faqs = [
   // Friendly names for assets
   const assetLabels: Record<string, string> = {
     ".dmg": "macOS (DMG)",
-    "-setup.exe": "Windows (EXE)",
-    ".msi": "Windows (MSI)",
-    "_amd64.AppImage": "Linux x64 (AppImage)",
-    "_arm64.AppImage": "Linux ARM (AppImage)",
+    ".exe": "Windows (EXE)",
     "_amd64.deb": "Linux x64 (DEB)",
     "_arm64.deb": "Linux ARM (DEB)",
     "x86_64.rpm": "Linux x64 (RPM)",
     "aarch64.rpm": "Linux ARM (RPM)",
   };
 
-  const assetOrder = [".dmg", "-setup.exe", ".msi", "_amd64.AppImage", "_arm64.AppImage", "_amd64.deb", "_arm64.deb", "x86_64.rpm", "aarch64.rpm"];
-  const osExtMap: Record<string, string> = { mac: ".dmg", windows: "-setup.exe", linux: isArm ? "_arm64.AppImage" : "_amd64.AppImage" };
+  // Jean 1.1 and later (Go) ship no AppImage and no MSI. The Windows
+  // installer is jean-setup-<version>-amd64.exe (Jean 1.0: Jean_<v>_x64-setup.exe).
+  const assetOrder = [".dmg", ".exe", "_amd64.deb", "_arm64.deb", "x86_64.rpm", "aarch64.rpm"];
+  const osExtMap: Record<string, string> = { mac: ".dmg", windows: ".exe", linux: isArm ? "_arm64.deb" : "_amd64.deb" };
   const recommendedExt = osExtMap[os];
 
   const setDropdownOpen = (open: boolean) => {
@@ -407,7 +406,7 @@ const faqs = [
   });
 
   // Cache release data in localStorage (10 min TTL)
-  const CACHE_KEY = "jean-release-v4";
+  const CACHE_KEY = "jean-release-v5";
   const CACHE_TTL = 10 * 60 * 1000;
 
   type Asset = { name: string; browser_download_url: string };
@@ -419,7 +418,7 @@ const faqs = [
     const merged: Record<string, MergedAsset> = {};
     for (const ext of assetOrder) {
       for (const rel of releases) {
-        const asset = (rel.assets || []).find((a) => a.name.endsWith(ext));
+        const asset = (rel.assets || []).find((a) => a.name.endsWith(ext) && (ext !== ".exe" || a.name.includes("setup")));
         if (asset) {
           merged[ext] = { ext, name: asset.name, url: asset.browser_download_url, tag: rel.tag_name, isOlder: rel.tag_name !== latestTag };
           break;
