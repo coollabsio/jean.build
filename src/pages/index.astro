@@ -28,12 +28,14 @@ const features = [
   { icon: Layers, title: "Parallel agents", text: "Run many agents at once, without conflicts." },
   { icon: TerminalSquare, title: "Magic git commands", text: "Commit, review, open PRs, fix conflicts.", href: "/docs/workflows/magic-commands" },
   { icon: MagicWand, title: "Magic prompts", text: "Edit every prompt, pick a model per workflow.", href: "/docs/manage/magic-prompts" },
-  { icon: Cpu, title: "Mr. Robot", beta: true, text: "Sweeps GitHub issues and drafts plans." },
+  { icon: Cpu, title: "Mr. Robot", beta: true, text: "Sweeps GitHub issues and drafts plans.", href: "/docs/workflows/github-linear-and-reviews#mr-robot-issue-sweeps" },
   { icon: Link, title: "Linked projects", text: "Share context across related repos.", href: "/docs/core-concepts/project-linking" },
   { icon: BranchDown, title: "Automated merging", text: "Merge PRs or worktrees, AI fixes conflicts." },
-  { icon: Plug, title: "Linear integration", text: "Load Linear issues into any session." },
-  { icon: Flash, title: "Fewer tokens", text: "RTK cuts tool-output tokens by 60-90%.", href: "/docs/manage/opinionated-plugins" },
+  { icon: Plug, title: "Integrations", text: "GitHub, Linear, Sentry and CodeRabbit.", href: "/docs/workflows/github-linear-and-reviews" },
+  { icon: Flash, title: "Fewer tokens", text: "RTK and Caveman cut tokens with one click.", href: "/docs/manage/opinionated-plugins" },
   { icon: Server, title: "Local + remote", text: "Projects from all servers in one sidebar.", href: "#web-access" },
+  { icon: CheckCircle, title: "Plan, Build, Yolo", text: "Pick a mode, approve the plan, let it run.", href: "/docs/getting-started/start-your-first-session" },
+  { icon: TerminalSquare, title: "Built-in tools", text: "Terminal, diff comments, file and web browser." },
   { icon: Sliders, title: "Opinionated", text: "Good defaults, no endless configuration." },
   { icon: Code, title: "Open source", text: "Apache 2.0. Free forever." },
 ];
@@ -41,11 +43,11 @@ const features = [
 const faqs = [
   {
     q: "What is Jean?",
-    a: "Jean is an open-source AI assistant that helps you manage multiple projects, worktrees, and sessions with Claude CLI, Codex CLI, OpenCode, Cursor, Pi, Command Code, Grok, and Kimi Code. Use it as a desktop app, or run it on a server and connect from a browser or the native app - same projects and sessions either way.",
+    a: "Jean is an open-source dev environment for AI agents. Every task gets its own git worktree, agents run in parallel, and git, reviews, terminals, and integrations live in one workflow. It works with Claude, Codex, OpenCode, Cursor, Pi, Command Code, Grok, Kimi Code, and more. Use it as a desktop app, or run it on a server and connect from a browser or the native app - same projects and sessions either way.",
   },
   {
     q: "Can I run Jean on a server?",
-    a: "Yes. Install <code class=\"font-mono text-fg-dim\">jean-server</code> on Linux (or enable Web Access in the desktop app). Add it in the desktop app under <strong class=\"text-fg-dim\">Connections → Add remote</strong> (or let Jean install it over SSH): its projects appear in the same sidebar as your local ones, grouped by server. You can also open the full UI in a browser with an access token. We recommend binding on Tailscale (or similar) instead of the public internet. See <a href=\"/docs/manage/web-access-and-headless\" class=\"text-link\">Web Access and headless</a>.",
+    a: "Yes. Install <code class=\"font-mono text-fg-dim\">jean-server</code> on Linux (or enable Web Access in the desktop app). Add it in the desktop app under <strong class=\"text-fg-dim\">Connections → Add remote</strong> (or let Jean install it over SSH): its projects appear in the same sidebar as your local ones, grouped by server. You can also open the full UI in a browser with an access token. Do not expose Jean to the public internet: bind it to <code class=\"font-mono text-fg-dim\">127.0.0.1</code> and use <code class=\"font-mono text-fg-dim\">tailscale serve</code> for HTTPS on your private network. See <a href=\"/docs/manage/web-access-and-headless\" class=\"text-link\">Web Access and headless</a>.",
   },
   {
     q: "Is Jean really free?",
@@ -53,7 +55,7 @@ const faqs = [
   },
   {
     q: "What platforms does Jean support?",
-    a: "The desktop app is tested on macOS; Windows and Linux desktop builds work but need more testing. Headless <code class=\"font-mono text-fg-dim\">jean-server</code> targets Linux amd64/arm64. Download release builds from GitHub - Node.js and Rust are only required if you build from source.",
+    a: "The desktop app is tested on macOS. Windows is not fully tested, and Linux is community tested. Linux needs WebKitGTK 4.1, and Windows 10 needs the WebView2 Runtime (Windows 11 includes it). Headless <code class=\"font-mono text-fg-dim\">jean-server</code> runs on Linux amd64/arm64. There is also an iOS app in beta on <a href=\"https://testflight.apple.com/join/7jj7Jh9r\" class=\"text-link\" target=\"_blank\">TestFlight</a>. Download release builds from GitHub - Go and Bun are only required if you build from source. See <a href=\"/docs/getting-started/installation\" class=\"text-link\">Install and Setup</a>.",
   },
   {
     q: "How does Jean work with git?",
@@ -61,7 +63,7 @@ const faqs = [
   },
   {
     q: "What AI models does Jean use?",
-    a: "Jean supports Claude CLI, Codex CLI, OpenCode, Cursor, Pi, Command Code, Grok, and Kimi Code. Pi, Command Code, and Kimi Code are currently beta integrations. You bring your own subscription or API access for each provider.",
+    a: "Jean supports Claude CLI, Codex CLI, OpenCode, Cursor, Pi, Command Code, Grok, and Kimi Code. Antigravity CLI, Muse, Devin, Kiro, and Copilot are beta integrations. You bring your own subscription or API access for each provider.",
   },
   {
     q: "Does Jean help reduce token usage?",
@@ -93,7 +95,7 @@ const faqs = [
     </h1>
     <p class="mx-auto mt-5 max-w-2xl text-base text-pretty text-fg-dim md:text-lg">
       An opinionated AI agent workspace. Git worktrees, chat sessions, terminals,
-      and GitHub &amp; Linear integrations in one cohesive workflow. Run it on
+      and GitHub, Linear, Sentry &amp; CodeRabbit integrations in one cohesive workflow. Run it on
       your laptop or a dedicated server - connect from a browser or the native app.
     </p>
 
@@ -125,8 +127,10 @@ const faqs = [
       </a>
     </div>
     <p class="mt-4 text-xs text-fg-faint">
+      <code class="font-mono">brew install --cask coollabsio/jean/jean</code> ·
       Tested on macOS. Windows &amp; Linux
       <a href="https://github.com/coollabsio/jean" target="_blank" class="text-link">testers needed</a>.
+      <a href="/docs/getting-started/installation#platform-support" class="text-link">Requirements</a>.
     </p>
 
     <div class="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-fg-faint">
@@ -136,6 +140,7 @@ const faqs = [
           <svg class="size-5" role="img" viewBox={agent.viewBox} fill={agent.fill} aria-label={agent.name} set:html={agent.body} />
         ))
       }
+      <span class="text-xs">+ Antigravity CLI, Muse, Devin, Kiro, Copilot (beta)</span>
     </div>
   </section>
 
@@ -186,6 +191,13 @@ const faqs = [
       Every Jean server serves a mobile UI. Answer questions, approve plans and
       send the next prompt while the work keeps running.
     </p>
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <a href="https://testflight.apple.com/join/7jj7Jh9r" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+        Get the iOS app on TestFlight
+        <Icon icon={ArrowRight} class="size-4" />
+      </a>
+      <a href="/docs/getting-started/installation#ios-app" class="btn btn-neutral">Pair your phone</a>
+    </div>
     <div class="mx-auto mt-10 grid max-w-3xl grid-cols-3 gap-3 sm:gap-6">
       {
         mobile.map((shot, index) => (
@@ -245,15 +257,17 @@ const faqs = [
           </li>
           <li class="flex gap-3">
             <Icon icon={CheckCircle} class="mt-0.5 size-4 shrink-0 text-warning" />
-            <span><strong class="font-medium text-fg">Browser too</strong> - every server serves the full UI, token-protected. Tailscale recommended.</span>
+            <span><strong class="font-medium text-fg">Browser too</strong> - every server serves the full UI, token-protected. Keep it off the public internet: use <a href="/docs/manage/web-access-and-headless#tailscale" class="text-link">Tailscale</a>.</span>
           </li>
         </ul>
+        <p class="mt-6 text-xs text-fg-faint">Install on Linux (asks for bind address and port, prints the token):</p>
+        <pre class="mt-2 overflow-x-auto rounded-md bg-app/60 px-3 py-2 font-mono text-xs text-fg-dim ring-1 ring-hairline"><code>curl -fsSL https://raw.githubusercontent.com/coollabsio/jean/main/scripts/install-jean-server.sh | sudo bash</code></pre>
         <div class="mt-8 flex flex-wrap gap-3">
           <a href="/docs/manage/web-access-and-headless" class="btn btn-primary">
             Read the guide
             <Icon icon={ArrowRight} class="size-4" />
           </a>
-          <a href="https://github.com/coollabsio/jean#web-access" target="_blank" rel="noopener noreferrer" class="btn btn-neutral">
+          <a href="/docs/manage/web-access-and-headless#install-release-binary--systemd" class="btn btn-neutral">
             Install jean-server
           </a>
         </div>
