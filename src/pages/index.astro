@@ -379,32 +379,35 @@ const faqs = [
   else if (ua.includes("win")) os = "windows";
   else if (ua.includes("linux")) os = "linux";
 
-  const isArm = /aarch64|arm/i.test(navigator.platform);
+  let isArm = /aarch64|arm/i.test(navigator.platform);
 
   const osLabels: Record<string, string> = {
     mac: "Download for macOS",
     windows: "Download for Windows",
-    linux: isArm ? "Download for Linux (ARM)" : "Download for Linux (x64)",
+    linux: "Download for Linux",
     unknown: "Download Latest Release",
   };
 
   if (label) label.textContent = osLabels[os];
 
-  // Friendly names for assets
-  const assetLabels: Record<string, string> = {
-    ".dmg": "macOS (DMG)",
-    ".exe": "Windows (EXE)",
-    "_amd64.deb": "Linux x64 (DEB)",
-    "_arm64.deb": "Linux ARM (DEB)",
-    "x86_64.rpm": "Linux x64 (RPM)",
-    "aarch64.rpm": "Linux ARM (RPM)",
-  };
-
-  // Jean 1.1 and later (Go) ship no AppImage and no MSI. The Windows
-  // installer is jean-setup-<version>-amd64.exe (Jean 1.0: Jean_<v>_x64-setup.exe).
-  const assetOrder = [".dmg", ".exe", "_amd64.deb", "_arm64.deb", "x86_64.rpm", "aarch64.rpm"];
-  const osExtMap: Record<string, string> = { mac: ".dmg", windows: ".exe", linux: isArm ? "_arm64.deb" : "_amd64.deb" };
-  const recommendedExt = osExtMap[os];
+  // Release files, in menu order. Jean 1.1 and later (Go) ship no AppImage and
+  // no MSI. The Windows installer is jean-setup-<version>-<arch>.exe
+  // (Jean 1.0: Jean_<v>_x64-setup.exe).
+  const assetKinds = [
+    { key: "dmg", label: "macOS (DMG)", match: /\.dmg$/ },
+    { key: "win-x64", label: "Windows x64 (EXE)", match: /^jean-setup-.*-amd64\.exe$|_x64-setup\.exe$/ },
+    { key: "win-arm", label: "Windows ARM (EXE)", match: /^jean-setup-.*-arm64\.exe$/ },
+    { key: "deb-x64", label: "Linux x64 (DEB)", match: /_amd64\.deb$/ },
+    { key: "deb-arm", label: "Linux ARM (DEB)", match: /_arm64\.deb$/ },
+    { key: "rpm-x64", label: "Linux x64 (RPM)", match: /x86_64\.rpm$/ },
+    { key: "rpm-arm", label: "Linux ARM (RPM)", match: /aarch64\.rpm$/ },
+    { key: "tar-x64", label: "Linux x64 (tar.gz)", match: /^jean-[\d.]+-linux-amd64\.tar\.gz$/ },
+    { key: "tar-arm", label: "Linux ARM (tar.gz)", match: /^jean-[\d.]+-linux-arm64\.tar\.gz$/ },
+    { key: "server-x64", label: "jean-server Linux x64", match: /^jean-server-linux-amd64-.*\.tar\.gz$/ },
+    { key: "server-arm", label: "jean-server Linux ARM", match: /^jean-server-linux-arm64-.*\.tar\.gz$/ },
+  ];
+  const recommendedKey = () =>
+    ({ mac: "dmg", windows: isArm ? "win-arm" : "win-x64", linux: isArm ? "deb-arm" : "deb-x64" })[os] ?? "";
 
   const setDropdownOpen = (open: boolean) => {
     dropdown?.classList.toggle("hidden", !open);
@@ -425,16 +428,16 @@ const faqs = [
 
   type Asset = { name: string; browser_download_url: string };
   type Release = { tag_name: string; assets: Asset[] };
-  type MergedAsset = { ext: string; name: string; url: string; tag: string; isOlder: boolean };
+  type MergedAsset = { key: string; name: string; url: string; tag: string; isOlder: boolean };
 
   function mergeReleases(releases: Release[]): { latestTag: string; merged: Record<string, MergedAsset> } {
     const latestTag = releases[0]?.tag_name || "";
     const merged: Record<string, MergedAsset> = {};
-    for (const ext of assetOrder) {
+    for (const kind of assetKinds) {
       for (const rel of releases) {
-        const asset = (rel.assets || []).find((a) => a.name.endsWith(ext) && (ext !== ".exe" || a.name.includes("setup")));
+        const asset = (rel.assets || []).find((a) => kind.match.test(a.name));
         if (asset) {
-          merged[ext] = { ext, name: asset.name, url: asset.browser_download_url, tag: rel.tag_name, isOlder: rel.tag_name !== latestTag };
+          merged[kind.key] = { key: kind.key, name: asset.name, url: asset.browser_download_url, tag: rel.tag_name, isOlder: rel.tag_name !== latestTag };
           break;
         }
       }
@@ -445,26 +448,37 @@ const faqs = [
   function applyMergedData(latestTag: string, merged: Record<string, MergedAsset>) {
     if (version) version.textContent = latestTag;
 
-    const primary = merged[recommendedExt];
+    const recommended = recommendedKey();
+    const primary = merged[recommended];
     if (primary && btn) btn.href = primary.url;
 
     if (dropdownList) {
       dropdownList.innerHTML = "";
-      for (const ext of assetOrder) {
-        const entry = merged[ext];
+      for (const kind of assetKinds) {
+        const entry = merged[kind.key];
         if (!entry) continue;
         const link = document.createElement("a");
         link.href = entry.url;
         link.className = `flex ${entry.isOlder ? "items-start" : "items-center"} justify-between gap-4 px-4 py-2.5 text-fg transition-colors hover:bg-white/[0.06]`;
-        const recommended = ext === recommendedExt;
-        const badge = recommended ? `<span class="ml-2 text-success">Recommended</span>` : "";
-        const building = entry.isOlder ? `<div class="text-warning">Currently building ${latestTag}...</div>` : "";
+        const badge = kind.key === recommended ? `<span class="ml-2 text-success">Recommended</span>` : "";
+        const building = entry.isOlder ? `<div class="text-warning">Not in ${latestTag} yet, from ${entry.tag}</div>` : "";
         const filename = entry.isOlder ? `${entry.name} (${entry.tag})` : entry.name;
-        link.innerHTML = `<div class="shrink-0"><div>${assetLabels[ext] || entry.name}${badge}</div>${building}</div><span class="truncate text-fg-faint">${filename}</span>`;
+        link.innerHTML = `<div class="shrink-0"><div>${kind.label}${badge}</div>${building}</div><span class="truncate text-fg-faint">${filename}</span>`;
         dropdownList.appendChild(link);
       }
     }
   }
+
+  let lastData: [string, Record<string, MergedAsset>] | null = null;
+  const show = (latestTag: string, merged: Record<string, MergedAsset>) => {
+    lastData = [latestTag, merged];
+    applyMergedData(latestTag, merged);
+  };
+  (navigator as any).userAgentData?.getHighEntropyValues?.(["architecture"]).then((v: { architecture?: string }) => {
+    if (v.architecture !== "arm" || isArm) return;
+    isArm = true;
+    if (lastData) applyMergedData(...lastData);
+  }).catch(() => {});
 
   let cached: { ts: number; releases: Release[] } | null = null;
   try {
@@ -474,7 +488,7 @@ const faqs = [
 
   if (cached && Date.now() - cached.ts < CACHE_TTL) {
     const { latestTag, merged } = mergeReleases(cached.releases);
-    applyMergedData(latestTag, merged);
+    show(latestTag, merged);
   } else {
     fetch("https://api.github.com/repos/coollabsio/jean/releases?per_page=5")
       .then((res) => res.json())
@@ -483,7 +497,7 @@ const faqs = [
         if (valid.length) {
           try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), releases: valid })); } catch {}
           const { latestTag, merged } = mergeReleases(valid);
-          applyMergedData(latestTag, merged);
+          show(latestTag, merged);
         } else if (btn) {
           btn.href = "https://github.com/coollabsio/jean/releases/latest";
         }
@@ -491,7 +505,7 @@ const faqs = [
       .catch(() => {
         if (cached) {
           const { latestTag, merged } = mergeReleases(cached.releases);
-          applyMergedData(latestTag, merged);
+          show(latestTag, merged);
         } else if (btn) {
           btn.href = "https://github.com/coollabsio/jean/releases/latest";
         }
